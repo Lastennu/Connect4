@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html lang="de">
+
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no">
+  <title>Vier gewinnt</title>
+  <link rel="stylesheet" href="styles.css">
+  <link rel="icon" href="data:,">
+  <!-- Load Babel before the React bundle (as in the W12 demo template) -->
+  <script src="lib/babel/babel.standalone.min.js"></script>
+  <script src="lib/react/react-demo.js"></script>
+</head>
+
+<body>
+  <noscript>
+    You need to enable JavaScript to run this app.
+  </noscript>
+  <div id="root"></div>
+
+  <!--
+    Entry point: Babel standalone (preset "react") compiles src/app.jsx with the
+    components App, Board, Field, Status and Controls and runs the code as an ES module.
+    ES modules need HTTP: start locally with "npx serve .".
+  -->
+  <script type="text/babel" data-type="module" data-presets="react" src="src/app.jsx"></script>
+</body>
+
+</html>

@@ -1,0 +1,257 @@
+@charset "UTF-8";
+
+/* Connect Four – clean, light, minimalist design (step 7) */
+
+:root {
+  --bg: #f7f6f3;
+  --board: #e6e2d9;
+  --board-edge: #d6d1c6;
+  --hole: #fbfaf8;
+  --hole-edge: #d9d5cb;
+  --hole-hover: #e9e4d8;
+  --red: #d24b46;
+  --blue: #3568ad;
+  --text: #2b2a28;
+  --muted: #6b6761;
+  --line: #d8d4cb;
+  --focus: #2f5f9e;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  min-height: 100%;
+}
+
+body {
+  background: var(--bg);
+  color: var(--text);
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+
+.app {
+  min-height: 100vh;
+  min-height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: clamp(0.9rem, 2.6vmin, 1.4rem);
+  padding: 1.5rem 1rem;
+}
+
+.title {
+  margin: 0 0 0.1rem;
+  font-size: clamp(1.2rem, 3vmin, 1.45rem);
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+
+/* Status: small colored dot for the player, calm highlight when the game is over */
+.status {
+  --dot: var(--muted);
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin: 0;
+  padding: 0.3rem 0.85rem 0.3rem 0.7rem;
+  border: 1px solid transparent;
+  border-radius: 999px;
+  font-size: 0.95rem;
+  line-height: 1.3;
+  color: var(--muted);
+}
+
+.status::before {
+  content: "";
+  width: 0.6rem;
+  height: 0.6rem;
+  border-radius: 50%;
+  background: var(--dot);
+  flex: none;
+}
+
+.status.playing.r {
+  --dot: var(--red);
+}
+
+.status.playing.b {
+  --dot: var(--blue);
+}
+
+.status.won,
+.status.draw {
+  color: var(--text);
+  font-weight: 500;
+  background: #fff;
+  border-color: var(--line);
+}
+
+.status.won.r {
+  --dot: var(--red);
+}
+
+.status.won.b {
+  --dot: var(--blue);
+}
+
+.status.draw::before {
+  background: transparent;
+  box-shadow: inset 0 0 0 1.5px var(--muted);
+}
+
+/* Board: 7 columns × 6 rows, size via vmin (like W10) */
+.board {
+  --cell: min(12vmin, 4.5rem);
+  display: grid;
+  grid-template-columns: repeat(7, var(--cell));
+  padding: calc(var(--cell) * 0.12);
+  background: var(--board);
+  border: 1px solid var(--board-edge);
+  border-radius: calc(var(--cell) * 0.3);
+  box-shadow:
+    0 1px 0 rgba(255, 255, 255, 0.6) inset,
+    0 14px 34px -22px rgba(40, 36, 28, 0.45);
+}
+
+/* Empty cell = hole in the board */
+.board .field {
+  width: var(--cell);
+  height: var(--cell);
+  border-radius: 50%;
+  background: var(--hole);
+  box-shadow: inset 0 0 0 1px var(--hole-edge);
+  transform: scale(0.84);
+  cursor: pointer;
+  transition: background-color 140ms ease, box-shadow 140ms ease;
+}
+
+.board .field:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 1px;
+}
+
+.board.finished .field {
+  cursor: default;
+}
+
+/* Column hover: the whole column under the pointer is highlighted slightly
+   while the game is running (class col-hover, set in Board). */
+.board:not(.finished) .field.col-hover {
+  background: var(--hole-hover);
+  box-shadow: inset 0 0 0 1.5px #b3ac9c;
+}
+
+/* Piece */
+.board .field .piece {
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  box-shadow: inset 0 -2px 0 rgba(0, 0, 0, 0.08);
+  animation: piece-drop 200ms cubic-bezier(0.2, 0.7, 0.3, 1) both;
+}
+
+.board .field .red {
+  background: var(--red);
+}
+
+.board .field .blue {
+  background: var(--blue);
+}
+
+/* Subtle drop of the newly placed piece */
+@keyframes piece-drop {
+  from {
+    transform: translateY(-35%);
+    opacity: 0.4;
+  }
+  to {
+    transform: translateY(0);
+    opacity: 1;
+  }
+}
+
+/* Buttons */
+.controls {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.5rem;
+  margin-top: 0.15rem;
+}
+
+.controls button {
+  font: inherit;
+  font-size: 0.92rem;
+  font-weight: 500;
+  color: var(--text);
+  background: #fff;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  padding: 0.48rem 1.15rem;
+  cursor: pointer;
+  transition: background-color 140ms ease, border-color 140ms ease;
+}
+
+.controls button:hover:not(:disabled) {
+  background: #f1efe9;
+  border-color: #c9c4b9;
+}
+
+.controls button:active:not(:disabled) {
+  background: #eae7e0;
+}
+
+.controls button:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+
+.controls button:disabled {
+  color: #8a867f;
+  background: #f2f0eb;
+  border-color: #e2ded6;
+  cursor: default;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .board .field,
+  .controls button {
+    transition: none;
+  }
+
+  .board .field .piece {
+    animation: none;
+  }
+}
+
+/* Footer with link to the short docs (step 8): subtle, outside .controls */
+.footer {
+  margin-top: -0.3rem;
+  font-size: 0.85rem;
+  line-height: 1.4;
+}
+
+.doc-link {
+  color: var(--muted);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  text-decoration-color: #b8b3a8;
+  padding: 0.15rem 0.35rem;
+  border-radius: 4px;
+}
+
+.doc-link:hover {
+  color: var(--text);
+  text-decoration-color: var(--muted);
+}
+
+.doc-link:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}

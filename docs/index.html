@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Docs – Connect Four</title>
+  <link rel="icon" href="data:,">
+  <!-- Self-contained stylesheet (inline) so the page works under any subpath. -->
+  <style>
+    :root {
+      --bg: #f7f6f3;
+      --text: #2b2a28;
+      --muted: #6b6761;
+      --line: #d8d4cb;
+      --focus: #2f5f9e;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--text);
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      line-height: 1.55;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    main {
+      max-width: 52rem;
+      margin: 0 auto;
+      padding: 2rem 1.25rem 3rem;
+    }
+
+    nav { margin-bottom: 1.5rem; font-size: 0.92rem; }
+
+    h1 { margin: 0 0 0.4rem; font-size: 1.6rem; font-weight: 600; letter-spacing: -0.01em; }
+    h2 { margin: 2rem 0 0.6rem; font-size: 1.15rem; font-weight: 600; }
+
+    .author { margin: 0; color: var(--muted); }
+
+    a { color: #2f5f9e; text-decoration: underline; text-underline-offset: 2px; }
+    a:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; border-radius: 2px; }
+
+    code {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 0.9em;
+      background: #eeece6;
+      border-radius: 4px;
+      padding: 0.05em 0.3em;
+    }
+
+    ul { padding-left: 1.2rem; }
+    li { margin: 0.2rem 0; }
+
+    .placeholder { color: var(--muted); font-style: italic; }
+
+    .shots {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(13rem, 1fr));
+      gap: 1rem;
+      margin-top: 0.6rem;
+    }
+
+    figure { margin: 0; }
+    figure img {
+      display: block;
+      width: 100%;
+      height: auto;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background: #fff;
+    }
+    figcaption { margin-top: 0.35rem; font-size: 0.85rem; color: var(--muted); text-align: center; }
+  </style>
+</head>
+
+<body>
+  <main>
+    <nav>
+      <a href="../index.html">← Back to the game</a> · <a href="README.md">Docs as Markdown</a>
+    </nav>
+
+    <h1>Connect Four – mini project WBE HS26</h1>
+    <p class="author"><strong>Author:</strong> Luca Fatzer (solo project, ZHAW Informatik, class <code>bamc_aWin</code>)</p>
+
+    <h2>Links</h2>
+    <ul>
+      <li><strong>Live-Demo (GitHub Pages):</strong> <span class="placeholder">[Enter deployment URL after enabling Pages]</span></li>
+      <li><strong>Git-Repository:</strong> <span class="placeholder">[Enter URL of the ZHAW repo on github.zhaw.ch]</span></li>
+    </ul>
+
+    <h2>Features</h2>
+    <ul>
+      <li>Board with 6 rows and 7 columns. Clicking a cell drops the piece into the lowest free cell of that column; full columns are ignored.</li>
+      <li>Win detection in all four directions (horizontal, vertical, both diagonals), and a draw when the board is full without a win.</li>
+      <li>When the game is over, a message appears and no more moves can be made.</li>
+      <li>Multiple <strong>undo</strong> goes back step by step to the empty board, also after a win or a draw.</li>
+      <li><strong>New game</strong> ("Neues Spiel") resets the board and the undo history.</li>
+      <li>The game state, including the undo history, is saved automatically in LocalStorage and restored after a reload.</li>
+      <li><strong>Save</strong> ("Speichern") stores a snapshot of the current state, including the undo history, under the LocalStorage key <code>c4game-snapshot</code>. <strong>Load</strong> ("Laden") restores this snapshot; it is disabled as long as no valid snapshot exists. Moves, undo and "Neues Spiel" do not change the snapshot.</li>
+      <li>Keyboard controls (Tab, Enter, Space), aria-labels and a responsive, minimalist design for desktop and mobile.</li>
+    </ul>
+
+    <h2>Tech &amp; architecture</h2>
+    <ul>
+      <li>React with JSX, compiled in the browser with Babel Standalone, no build step.</li>
+      <li>All components (App, Board, Field, Status, Controls) are in <code>src/app.jsx</code>.</li>
+      <li>The pure game logic is in native ES modules: <code>winner.js</code> (win/draw), <code>immutable.js</code>, <code>game.js</code>, <code>history.js</code> (undo) and <code>storage.js</code>.</li>
+      <li>State changes are non-destructive (<code>setInList</code>/<code>setInObj</code>); earlier game states stay in the <code>stateSeq</code> array for undo.</li>
+      <li>The state is saved under the LocalStorage key <code>c4game</code>. When loading, the content is checked strictly; corrupted data leads back to the initial state.</li>
+    </ul>
+
+    <h2>Screenshots</h2>
+    <div class="shots">
+      <figure>
+        <img src="screenshots/desktop-midgame.png" alt="Game in progress on desktop">
+        <figcaption>Game in progress (desktop)</figcaption>
+      </figure>
+      <figure>
+        <img src="screenshots/desktop-win.png" alt="Win on desktop">
+        <figcaption>Win (desktop)</figcaption>
+      </figure>
+      <figure>
+        <img src="screenshots/mobile-390.png" alt="View on a mobile device 390 pixels wide">
+        <figcaption>Mobile (390 px)</figcaption>
+      </figure>
+    </div>
+
+    <h2>Tests</h2>
+    <p>The tests run with <code>npm test</code> (Node test runner <code>node:test</code>). They include unit tests of the game logic and smoke tests in headless Chrome that play the game in the browser.</p>
+  </main>
+</body>
+
+</html>
