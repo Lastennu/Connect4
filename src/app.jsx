@@ -14,6 +14,16 @@ import { loadOrCreateAppState, save, saveSnapshot, loadSnapshot, hasSnapshot, is
 
 const { useState, useEffect } = React
 
+const THEME_KEY = 'c4theme'
+
+function readTheme() {
+  try {
+    return localStorage.getItem(THEME_KEY) === 'dark' ? 'dark' : 'light'
+  } catch {
+    return 'light'
+  }
+}
+
 const PLAYER_NAMES = { r: 'Rot', b: 'Blau' }
 const PIECE_NAMES = { r: 'roter Stein', b: 'blauer Stein', '': 'leer' }
 
@@ -190,7 +200,17 @@ const App = () => {
   // Copied from the local process when the page was sent. Stays empty on
   // GitHub Pages, so the server buttons stay disabled without a request.
   const [serverSlot] = useState(readServerSlot)
+  const [theme, setTheme] = useState(readTheme)
   const { state, stateSeq } = appState
+
+  useEffect(() => {
+    document.documentElement.dataset.theme = theme
+    try {
+      localStorage.setItem(THEME_KEY, theme)
+    } catch {
+      // Storage can be blocked. The chosen look still applies to this page.
+    }
+  }, [theme])
 
   // Save automatically whenever the app state changes (move, undo,
   // «Neues Spiel»). On no-ops playMove/undoMove return the same reference,
@@ -251,7 +271,12 @@ const App = () => {
     if (serverSlot.game) setAppState(serverSlot.game)
   }
 
+  const handleTheme = () => {
+    setTheme((current) => (current === 'dark' ? 'light' : 'dark'))
+  }
+
   const finished = state.status !== 'playing'
+  const dark = theme === 'dark'
 
   return (
     <main className="app">
@@ -270,6 +295,24 @@ const App = () => {
         onServerLoad={handleServerLoad}
         serverLoadDisabled={serverSlot.game == null}
       />
+      <button
+        type="button"
+        className="theme-toggle"
+        aria-pressed={dark}
+        aria-label={dark ? 'Hellen Modus einschalten' : 'Dunklen Modus einschalten'}
+        onClick={handleTheme}
+      >
+        <span className="theme-switch" aria-hidden="true">
+          <svg className="theme-icon theme-icon-sun" viewBox="0 0 24 24">
+            <circle cx="12" cy="12" r="4.2" />
+            <path d="M12 2.4v2.2M12 19.4v2.2M4.6 4.6l1.6 1.6M17.8 17.8l1.6 1.6M2.4 12h2.2M19.4 12h2.2M4.6 19.4l1.6-1.6M17.8 6.2l1.6-1.6" />
+          </svg>
+          <svg className="theme-icon theme-icon-moon" viewBox="0 0 24 24">
+            <path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z" />
+          </svg>
+          <span className="theme-knob" />
+        </span>
+      </button>
       <footer className="footer">
         <a className="doc-link" href="docs/index.html">Doku</a>
       </footer>

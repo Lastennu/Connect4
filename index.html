@@ -5,6 +5,11 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no">
   <title>Vier gewinnt</title>
+  <script>
+    try {
+      if (localStorage.getItem('c4theme') === 'dark') document.documentElement.dataset.theme = 'dark'
+    } catch (error) {}
+  </script>
   <link rel="stylesheet" href="styles.css">
   <link rel="icon" href="data:,">
   <!-- Load Babel before the React bundle (as in the W12 demo template) -->

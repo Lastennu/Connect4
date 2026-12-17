@@ -1,20 +1,72 @@
 @charset "UTF-8";
 
-/* Connect Four – clean, light, minimalist design (step 7) */
+/* Connect Four. Light is the default. data-theme="dark" on <html> switches the palette.
+   Piece colors and the white win/draw pill stay fixed in light mode. */
 
 :root {
-  --bg: #f7f6f3;
-  --board: #e6e2d9;
-  --board-edge: #d6d1c6;
-  --hole: #fbfaf8;
-  --hole-edge: #d9d5cb;
-  --hole-hover: #e9e4d8;
+  color-scheme: light;
+  --bg: #e7eef8;
+  --bg-deep: #f7f9fc;
+  --glow: rgba(120, 162, 214, 0.45);
+  --board: #1e4f86;
+  --board-edge: #163d68;
+  --hole: #f5f8fc;
+  --hole-edge: #d3ddea;
+  --hole-hover: #ffffff;
+  --hole-ring: #8eafd4;
   --red: #d24b46;
   --blue: #3568ad;
-  --text: #2b2a28;
-  --muted: #6b6761;
-  --line: #d8d4cb;
-  --focus: #2f5f9e;
+  --text: #1b2430;
+  --muted: #5c6b80;
+  --line: #d5deea;
+  --focus: #1e4f86;
+  --surface: #ffffff;
+  --surface-hover: #f4f7fb;
+  --surface-active: #e8eef6;
+  --disabled-text: #6b7584;
+  --disabled-bg: #e8edf3;
+  --disabled-line: #d5dde6;
+  --pill: #ffffff;
+  --pill-text: #1b2430;
+  --shadow: 0 22px 44px -26px rgba(16, 42, 74, 0.65);
+  --link-line: #8ea0b8;
+  --switch-track: #d5e0ee;
+  --switch-track-hover: #c5d4e6;
+  --switch-knob: #ffffff;
+  --sun: #c98408;
+  --moon: #5d6d82;
+}
+
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #0c121b;
+  --bg-deep: #121a26;
+  --glow: rgba(53, 104, 173, 0.35);
+  --board: #1a446f;
+  --board-edge: #102c4a;
+  --hole: #0c121b;
+  --hole-edge: #243246;
+  --hole-hover: #182232;
+  --hole-ring: #6e97c9;
+  --text: #e7eef6;
+  --muted: #b4c0d0;
+  --line: #2d3c50;
+  --focus: #9ec0ef;
+  --surface: #1b2636;
+  --surface-hover: #243246;
+  --surface-active: #2c3d54;
+  --disabled-text: #9aa6b6;
+  --disabled-bg: #141c28;
+  --disabled-line: #2a384a;
+  --pill: #243044;
+  --pill-text: #e7eef6;
+  --shadow: 0 24px 48px -24px rgba(0, 0, 0, 0.7);
+  --link-line: #6d7f96;
+  --switch-track: #101820;
+  --switch-track-hover: #1a2433;
+  --switch-knob: #e7eef6;
+  --sun: #9aabbf;
+  --moon: #1c2836;
 }
 
 * {
@@ -28,28 +80,110 @@ body {
 }
 
 body {
-  background: var(--bg);
+  background-color: var(--bg-deep);
+  background-image:
+    radial-gradient(72rem 32rem at 50% -8rem, var(--glow), transparent 70%),
+    linear-gradient(180deg, var(--bg), var(--bg-deep));
   color: var(--text);
   font-family: system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
   -webkit-font-smoothing: antialiased;
 }
 
 .app {
+  position: relative;
   min-height: 100vh;
   min-height: 100dvh;
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: clamp(0.9rem, 2.6vmin, 1.4rem);
+  gap: clamp(0.85rem, 2.4vmin, 1.25rem);
   padding: 1.5rem 1rem;
 }
 
+.theme-toggle {
+  position: absolute;
+  top: 0.75rem;
+  right: 0.85rem;
+  z-index: 2;
+  width: 3.15rem;
+  height: 1.7rem;
+  padding: 0;
+  color: var(--text);
+  background: var(--switch-track);
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  cursor: pointer;
+  box-shadow: inset 0 1px 2px rgba(16, 42, 74, 0.12);
+  transition: background-color 140ms ease, border-color 140ms ease;
+}
+
+.theme-switch {
+  position: relative;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  place-items: center;
+  width: 100%;
+  height: 100%;
+}
+
+.theme-icon {
+  width: 0.9rem;
+  height: 0.9rem;
+  z-index: 1;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.theme-icon-sun {
+  color: var(--sun);
+}
+
+.theme-icon-moon {
+  fill: currentColor;
+  stroke: none;
+  color: var(--moon);
+}
+
+.theme-knob {
+  position: absolute;
+  z-index: 0;
+  top: 0.12rem;
+  left: 0.12rem;
+  width: calc(50% - 0.12rem);
+  height: calc(100% - 0.24rem);
+  border-radius: 50%;
+  background: var(--switch-knob);
+  box-shadow: 0 1px 2px rgba(16, 42, 74, 0.28);
+  transition: transform 180ms ease;
+}
+
+.theme-toggle[aria-pressed="true"] .theme-knob {
+  transform: translateX(100%);
+}
+
+.theme-toggle:hover {
+  background: var(--switch-track-hover);
+  border-color: var(--hole-ring);
+}
+
+.theme-toggle:active {
+  background: var(--switch-track-hover);
+}
+
+.theme-toggle:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+
 .title {
-  margin: 0 0 0.1rem;
-  font-size: clamp(1.2rem, 3vmin, 1.45rem);
-  font-weight: 600;
-  letter-spacing: -0.01em;
+  margin: 0;
+  font-size: clamp(1.25rem, 3vmin, 1.5rem);
+  font-weight: 700;
+  letter-spacing: -0.03em;
 }
 
 /* Status: small colored dot for the player, calm highlight when the game is over */
@@ -59,12 +193,13 @@ body {
   align-items: center;
   gap: 0.5rem;
   margin: 0;
-  padding: 0.3rem 0.85rem 0.3rem 0.7rem;
+  padding: 0.32rem 0.9rem 0.32rem 0.72rem;
   border: 1px solid transparent;
   border-radius: 999px;
   font-size: 0.95rem;
   line-height: 1.3;
   color: var(--muted);
+  background: transparent;
 }
 
 .status::before {
@@ -86,10 +221,17 @@ body {
 
 .status.won,
 .status.draw {
-  color: var(--text);
-  font-weight: 500;
+  color: var(--pill-text);
+  font-weight: 600;
   background: #fff;
   border-color: var(--line);
+  box-shadow: 0 10px 24px -18px rgba(16, 42, 74, 0.55);
+}
+
+:root[data-theme="dark"] .status.won,
+:root[data-theme="dark"] .status.draw {
+  background: var(--pill);
+  color: var(--pill-text);
 }
 
 .status.won.r {
@@ -111,12 +253,14 @@ body {
   display: grid;
   grid-template-columns: repeat(7, var(--cell));
   padding: calc(var(--cell) * 0.12);
-  background: var(--board);
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.18), transparent 32%),
+    var(--board);
   border: 1px solid var(--board-edge);
-  border-radius: calc(var(--cell) * 0.3);
+  border-radius: calc(var(--cell) * 0.32);
   box-shadow:
-    0 1px 0 rgba(255, 255, 255, 0.6) inset,
-    0 14px 34px -22px rgba(40, 36, 28, 0.45);
+    0 1px 0 rgba(255, 255, 255, 0.28) inset,
+    var(--shadow);
 }
 
 /* Empty cell = hole in the board */
@@ -125,7 +269,9 @@ body {
   height: var(--cell);
   border-radius: 50%;
   background: var(--hole);
-  box-shadow: inset 0 0 0 1px var(--hole-edge);
+  box-shadow:
+    inset 0 3px 5px rgba(12, 28, 48, 0.22),
+    inset 0 0 0 1px var(--hole-edge);
   transform: scale(0.84);
   cursor: pointer;
   transition: background-color 140ms ease, box-shadow 140ms ease;
@@ -144,7 +290,9 @@ body {
    while the game is running (class col-hover, set in Board). */
 .board:not(.finished) .field.col-hover {
   background: var(--hole-hover);
-  box-shadow: inset 0 0 0 1.5px #b3ac9c;
+  box-shadow:
+    inset 0 2px 4px rgba(12, 28, 48, 0.12),
+    inset 0 0 0 2px var(--hole-ring);
 }
 
 /* Piece */
@@ -152,7 +300,9 @@ body {
   width: 100%;
   height: 100%;
   border-radius: 50%;
-  box-shadow: inset 0 -2px 0 rgba(0, 0, 0, 0.08);
+  box-shadow:
+    inset 0 2px 0 rgba(255, 255, 255, 0.35),
+    inset 0 -3px 0 rgba(0, 0, 0, 0.14);
   animation: piece-drop 200ms cubic-bezier(0.2, 0.7, 0.3, 1) both;
 }
 
@@ -182,29 +332,31 @@ body {
   flex-wrap: wrap;
   justify-content: center;
   gap: 0.5rem;
-  margin-top: 0.15rem;
+  margin-top: 0.1rem;
+  max-width: 46rem;
 }
 
 .controls button {
   font: inherit;
   font-size: 0.92rem;
-  font-weight: 500;
+  font-weight: 600;
   color: var(--text);
-  background: #fff;
+  background: var(--surface);
   border: 1px solid var(--line);
   border-radius: 999px;
-  padding: 0.48rem 1.15rem;
+  padding: 0.48rem 1.05rem;
   cursor: pointer;
+  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.45) inset;
   transition: background-color 140ms ease, border-color 140ms ease;
 }
 
 .controls button:hover:not(:disabled) {
-  background: #f1efe9;
-  border-color: #c9c4b9;
+  background: var(--surface-hover);
+  border-color: var(--hole-ring);
 }
 
 .controls button:active:not(:disabled) {
-  background: #eae7e0;
+  background: var(--surface-active);
 }
 
 .controls button:focus-visible {
@@ -213,15 +365,18 @@ body {
 }
 
 .controls button:disabled {
-  color: #8a867f;
-  background: #f2f0eb;
-  border-color: #e2ded6;
+  color: var(--disabled-text);
+  background: var(--disabled-bg);
+  border-color: var(--disabled-line);
+  box-shadow: none;
   cursor: default;
 }
 
 @media (prefers-reduced-motion: reduce) {
   .board .field,
-  .controls button {
+  .controls button,
+  .theme-toggle,
+  .theme-knob {
     transition: none;
   }
 
@@ -232,7 +387,7 @@ body {
 
 /* Footer with link to the short docs (step 8): subtle, outside .controls */
 .footer {
-  margin-top: -0.3rem;
+  margin-top: -0.15rem;
   font-size: 0.85rem;
   line-height: 1.4;
 }
@@ -241,7 +396,7 @@ body {
   color: var(--muted);
   text-decoration: underline;
   text-underline-offset: 3px;
-  text-decoration-color: #b8b3a8;
+  text-decoration-color: var(--link-line);
   padding: 0.15rem 0.35rem;
   border-radius: 4px;
 }
