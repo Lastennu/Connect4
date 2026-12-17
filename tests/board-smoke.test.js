@@ -733,7 +733,7 @@ for (const prefix of ['/', '/connect4/']) {
       // Four buttons: «Undo», «Neues Spiel», «Speichern», «Laden»
       assert.deepEqual(
         await browser.evaluate("[...document.querySelectorAll('.controls button')].map((b) => b.textContent.trim())"),
-        ['Undo', 'Neues Spiel', 'Speichern', 'Laden']
+        ['Undo', 'Neues Spiel', 'Speichern', 'Laden', 'Server speichern', 'Server laden']
       )
     })
 

@@ -100,6 +100,7 @@
       <li><strong>New game</strong> ("Neues Spiel") resets the board and the undo history.</li>
       <li>The game state, including the undo history, is saved automatically in LocalStorage and restored after a reload.</li>
       <li><strong>Save</strong> ("Speichern") stores a snapshot of the current state, including the undo history, under the LocalStorage key <code>c4game-snapshot</code>. <strong>Load</strong> ("Laden") restores this snapshot; it is disabled as long as no valid snapshot exists. Moves, undo and "Neues Spiel" do not change the snapshot.</li>
+      <li><strong>Server speichern</strong> / <strong>Server laden</strong> keep that same game in a variable of the local process (<code>npm start</code>). The page does not call an API. On GitHub Pages and with a static server the buttons stay off. Restarting the process clears the variable.</li>
       <li>Keyboard controls (Tab, Enter, Space), aria-labels and a responsive, minimalist design for desktop and mobile.</li>
     </ul>
 
@@ -107,7 +108,7 @@
     <ul>
       <li>React with JSX, compiled in the browser with Babel Standalone, no build step.</li>
       <li>All components (App, Board, Field, Status, Controls) are in <code>src/app.jsx</code>.</li>
-      <li>The pure game logic is in native ES modules: <code>winner.js</code> (win/draw), <code>immutable.js</code>, <code>game.js</code>, <code>history.js</code> (undo) and <code>storage.js</code>.</li>
+      <li>The pure game logic is in native ES modules: <code>winner.js</code> (win/draw), <code>immutable.js</code>, <code>game.js</code>, <code>history.js</code> (undo) and <code>storage.js</code>. <code>server.js</code> is the local process that keeps one game in a variable.</li>
       <li>State changes are non-destructive (<code>setInList</code>/<code>setInObj</code>); earlier game states stay in the <code>stateSeq</code> array for undo.</li>
       <li>The state is saved under the LocalStorage key <code>c4game</code>. When loading, the content is checked strictly; corrupted data leads back to the initial state.</li>
     </ul>

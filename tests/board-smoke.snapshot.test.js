@@ -313,8 +313,8 @@ describe('Buttons «Speichern» and «Laden» (snapshot) in headless browser', {
   test('four buttons in the order «Undo», «Neues Spiel», «Speichern», «Laden»; «Laden» disabled without snapshot', async () => {
     await fresh()
     const page = await read()
-    assert.deepEqual(page.buttons.map((b) => b.text), ['Undo', 'Neues Spiel', 'Speichern', 'Laden'])
-    assert.deepEqual(page.buttons.map((b) => b.className), ['undo', 'new-game', 'save', 'load'])
+    assert.deepEqual(page.buttons.map((b) => b.text), ['Undo', 'Neues Spiel', 'Speichern', 'Laden', 'Server speichern', 'Server laden'])
+    assert.deepEqual(page.buttons.map((b) => b.className), ['undo', 'new-game', 'save', 'load', 'save-server', 'load-server'])
     assert.equal(await loadDisabled(), true)
   })
 

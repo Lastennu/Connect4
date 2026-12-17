@@ -344,7 +344,7 @@ for (const vp of VIEWPORTS) {
       await fresh()
       const page = await read()
       assert.equal(page.fields, 42)
-      assert.deepEqual(page.buttons.map((b) => b.text), ['Undo', 'Neues Spiel', 'Speichern', 'Laden'])
+      assert.deepEqual(page.buttons.map((b) => b.text), ['Undo', 'Neues Spiel', 'Speichern', 'Laden', 'Server speichern', 'Server laden'])
       assert.equal(await loadDisabled(), true)
       const before = { values: page.values, status: page.status, game: await storedGame() }
       assert.equal(await browser.evaluate(clickButton('.controls button.load', true)), 'clicked')
@@ -629,7 +629,7 @@ for (const vp of VIEWPORTS) {
         }
         const page = await read()
         assert.ok(page.scrollWidth <= page.clientWidth, phase + ': horizontal overflow ' + page.scrollWidth + ' > ' + page.clientWidth)
-        assert.equal(page.buttons.length, 4)
+        assert.equal(page.buttons.length, 6)
         for (const b of page.buttons) {
           assert.ok(b.left >= 0 && b.right <= page.clientWidth + 0.5, phase + ': button ' + b.text + ' outside viewport')
           assert.equal(b.hit, true, phase + ': button ' + b.text + ' not reachable at its center')
@@ -686,7 +686,7 @@ describe('Snapshot edge cases – subpath /connect4/ (like GitHub Pages)', { ski
     await sleep(400)
     for (const col of [3, 2, 3]) await browser.evaluate(clickColumn(col))
     const saved = await browser.evaluate(READ_PAGE)
-    assert.equal(saved.buttons.length, 4)
+    assert.equal(saved.buttons.length, 6)
     assert.equal(await browser.evaluate(clickButton('.controls button.save')), 'clicked')
     const snap = await browser.evaluate("localStorage.getItem('c4game-snapshot')")
     assert.ok(snap)

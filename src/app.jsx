@@ -10,7 +10,7 @@
 
 import { COLS } from './src/game.js'
 import { playMove, undoMove, resetGame, canUndo } from './src/history.js'
-import { loadOrCreateAppState, save, saveSnapshot, loadSnapshot, hasSnapshot } from './src/storage.js'
+import { loadOrCreateAppState, save, saveSnapshot, loadSnapshot, hasSnapshot, isValidAppState } from './src/storage.js'
 
 const { useState, useEffect } = React
 
@@ -100,10 +100,24 @@ const Status = ({ status, next, winner }) => {
   )
 }
 
-// Controls: buttons «Undo», «Neues Spiel», «Speichern» and «Laden» (in this order).
+// Controls: buttons «Undo», «Neues Spiel», «Speichern», «Laden»,
+// «Server speichern» and «Server laden» (in this order).
 // Undo is disabled as long as there is no move to undo.
 // «Laden» is disabled as long as no valid snapshot exists.
-const Controls = ({ onUndo, undoDisabled, onNewGame, onSave, onLoad, loadDisabled }) => (
+// The server buttons stay off on a static host (GitHub Pages, npx serve).
+// They are on only when server.js has placed its variable into the page.
+const Controls = ({
+  onUndo,
+  undoDisabled,
+  onNewGame,
+  onSave,
+  onLoad,
+  loadDisabled,
+  onServerSave,
+  serverSaveDisabled,
+  onServerLoad,
+  serverLoadDisabled,
+}) => (
   <div className="controls">
     <button type="button" className="undo" aria-label="Zug rückgängig machen" disabled={undoDisabled} onClick={onUndo}>
       Undo
@@ -117,8 +131,41 @@ const Controls = ({ onUndo, undoDisabled, onNewGame, onSave, onLoad, loadDisable
     <button type="button" className="load" aria-label="Gespeicherten Spielstand laden" disabled={loadDisabled} onClick={onLoad}>
       Laden
     </button>
+    <button
+      type="button"
+      className="save-server"
+      aria-label="Spielstand auf dem Server speichern"
+      disabled={serverSaveDisabled}
+      title={serverSaveDisabled ? 'Nur lokal mit npm start, nicht auf GitHub Pages' : undefined}
+      onClick={onServerSave}
+    >
+      Server speichern
+    </button>
+    <button
+      type="button"
+      className="load-server"
+      aria-label="Spielstand vom Server laden"
+      disabled={serverLoadDisabled}
+      title={serverLoadDisabled ? (serverSaveDisabled ? 'Nur lokal mit npm start, nicht auf GitHub Pages' : 'Zuerst Server speichern') : undefined}
+      onClick={onServerLoad}
+    >
+      Server laden
+    </button>
   </div>
 )
+
+// Reads the variable server.js copied into the page. On GitHub Pages the
+// variable is missing: both server buttons stay off and nothing is requested.
+function readServerSlot() {
+  try {
+    const active = window.__C4_SERVER__ === true
+    const raw = window.__C4_SERVER_GAME__
+    const game = isValidAppState(raw) ? { state: raw.state, stateSeq: raw.stateSeq } : null
+    return { active, game }
+  } catch {
+    return { active: false, game: null }
+  }
+}
 
 // App: container component, keeps the app state with useState.
 // The state is the AppState object from src/history.js ({ state, stateSeq }):
@@ -131,11 +178,18 @@ const Controls = ({ onUndo, undoDisabled, onNewGame, onSave, onLoad, loadDisable
 // current app state (including the undo history) under c4game-snapshot.
 // «Laden» restores that snapshot. Moves, undo and «Neues Spiel» never
 // touch the snapshot.
+// «Server speichern» / «Server laden»: with npm start the game is kept in a
+// variable of that process. The page does not call an API. «Server speichern»
+// posts the page so the process can assign the variable and send it back.
+// «Server laden» reads that variable. A static host never sets it.
 const App = () => {
   const [appState, setAppState] = useState(loadOrCreateAppState)
   // Separate from the app state, because saving doesn't change the app state.
   // Checked on start as well, so a snapshot from before a reload enables «Laden».
   const [snapshotAvailable, setSnapshotAvailable] = useState(() => hasSnapshot())
+  // Copied from the local process when the page was sent. Stays empty on
+  // GitHub Pages, so the server buttons stay disabled without a request.
+  const [serverSlot] = useState(readServerSlot)
   const { state, stateSeq } = appState
 
   // Save automatically whenever the app state changes (move, undo,
@@ -176,6 +230,27 @@ const App = () => {
     else setSnapshotAvailable(false)
   }
 
+  // Hands the current game to the local process. The process stores it in
+  // savedGame and answers with the same page, now carrying that variable.
+  const handleServerSave = () => {
+    if (window.__C4_SERVER__ !== true) return
+    const form = document.createElement('form')
+    form.method = 'post'
+    form.action = window.location.pathname
+    const input = document.createElement('input')
+    input.type = 'hidden'
+    input.name = 'game'
+    input.value = JSON.stringify({ state: appState.state, stateSeq: appState.stateSeq })
+    form.append(input)
+    document.body.append(form)
+    form.submit()
+  }
+
+  // Restores the variable the process placed in this page. No request.
+  const handleServerLoad = () => {
+    if (serverSlot.game) setAppState(serverSlot.game)
+  }
+
   const finished = state.status !== 'playing'
 
   return (
@@ -190,6 +265,10 @@ const App = () => {
         onSave={handleSave}
         onLoad={handleLoad}
         loadDisabled={!snapshotAvailable}
+        onServerSave={handleServerSave}
+        serverSaveDisabled={!serverSlot.active}
+        onServerLoad={handleServerLoad}
+        serverLoadDisabled={serverSlot.game == null}
       />
       <footer className="footer">
         <a className="doc-link" href="docs/index.html">Doku</a>

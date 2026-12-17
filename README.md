@@ -21,6 +21,7 @@ src/
   game.js               game logic: dropPiece, newGame, getStatus, …
   history.js            undo history (stateSeq) and app state
   storage.js            LocalStorage (key c4game) with validation
+server.js               local process; one game kept in a variable
 docs/
   README.md             short docs (Moodle submission)
   index.html            short docs as HTML page
@@ -29,8 +30,6 @@ tests/                  unit tests (node:test) and browser smoke tests
 package.json            npm test = node --test tests/*.test.js
 .gitignore
 ```
-
-Note: The local files `testbericht-schritt*.md` are test reports and should **not** be committed.
 
 ## Run locally
 
@@ -42,6 +41,14 @@ python3 -m http.server 8000
 ```
 
 Then open `http://localhost:3000` (or `http://localhost:8000`) in the browser. The page has to run over HTTP: it uses ES modules, and for security reasons browsers block loading modules over `file://` (double-clicking `index.html`).
+
+"Server speichern" and "Server laden" need the local process. It keeps one game, including the undo history, in a variable. The page does not call an API. GitHub Pages and `npx serve` do not run the process, so those two buttons stay off.
+
+```bash
+npm start
+```
+
+Open `http://127.0.0.1:3000`. "Server speichern" stores the current game in the process and reloads the page. "Server laden" restores that variable. Restarting the process clears it.
 
 ## Tests
 

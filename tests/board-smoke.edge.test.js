@@ -1597,11 +1597,11 @@ for (const viewport of [
     test('Step 6 – the buttons «Undo», «Neues Spiel», «Speichern» and «Laden»', async () => {
       await freshStart()
       let page = await read()
-      assert.deepEqual(page.buttons, ['Undo', 'Neues Spiel', 'Speichern', 'Laden'])
+      assert.deepEqual(page.buttons, ['Undo', 'Neues Spiel', 'Speichern', 'Laden', 'Server speichern', 'Server laden'])
       await playColumns([3, 3])
       await reloadAndWait()
       page = await read()
-      assert.deepEqual(page.buttons, ['Undo', 'Neues Spiel', 'Speichern', 'Laden'])
+      assert.deepEqual(page.buttons, ['Undo', 'Neues Spiel', 'Speichern', 'Laden', 'Server speichern', 'Server laden'])
       const inputs = await browser.evaluate("document.querySelectorAll('input, select, textarea').length")
       assert.equal(inputs, 0)
     })
@@ -2262,7 +2262,7 @@ for (const viewport of [
     test('still exactly 4 buttons («Undo», «Neues Spiel», «Speichern», «Laden»), also with footer', async () => {
       await fresh()
       const d = await info()
-      assert.deepEqual(d.buttons, ['Undo', 'Neues Spiel', 'Speichern', 'Laden'])
+      assert.deepEqual(d.buttons, ['Undo', 'Neues Spiel', 'Speichern', 'Laden', 'Server speichern', 'Server laden'])
     })
 
     test('layout despite footer: no horizontal and no vertical overflow (start, game, win, draw)', async () => {
