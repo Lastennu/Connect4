@@ -54,8 +54,6 @@
     ul { padding-left: 1.2rem; }
     li { margin: 0.2rem 0; }
 
-    .placeholder { color: var(--muted); font-style: italic; }
-
     .shots {
       display: grid;
       grid-template-columns: repeat(auto-fit, minmax(13rem, 1fr));
@@ -87,8 +85,8 @@
 
     <h2>Links</h2>
     <ul>
-      <li><strong>Live-Demo (GitHub Pages):</strong> <span class="placeholder">[Enter deployment URL after enabling Pages]</span></li>
-      <li><strong>Git-Repository:</strong> <span class="placeholder">[Enter URL of the ZHAW repo on github.zhaw.ch]</span></li>
+      <li><strong>Live demo (GitHub Pages):</strong> <a href="https://lastennu.github.io/Connect4/">https://lastennu.github.io/Connect4/</a></li>
+      <li><strong>Git repository:</strong> <a href="https://github.com/Lastennu/Connect4">https://github.com/Lastennu/Connect4</a></li>
     </ul>
 
     <h2>Features</h2>
@@ -99,9 +97,10 @@
       <li>Multiple <strong>undo</strong> goes back step by step to the empty board, also after a win or a draw.</li>
       <li><strong>New game</strong> ("Neues Spiel") resets the board and the undo history.</li>
       <li>The game state, including the undo history, is saved automatically in LocalStorage and restored after a reload.</li>
-      <li><strong>Save</strong> ("Speichern") stores a snapshot of the current state, including the undo history, under the LocalStorage key <code>c4game-snapshot</code>. <strong>Load</strong> ("Laden") restores this snapshot; it is disabled as long as no valid snapshot exists. Moves, undo and "Neues Spiel" do not change the snapshot.</li>
+      <li><strong>Save</strong> ("Speichern") stores a snapshot of the current state, including the undo history, under the LocalStorage key <code>c4game-snapshot</code>. <strong>Load</strong> ("Laden") restores this snapshot; it is disabled as long as no valid snapshot exists.</li>
       <li><strong>Server speichern</strong> / <strong>Server laden</strong> keep that same game in a variable of the local process (<code>npm start</code>). The page does not call an API. On GitHub Pages and with a static server the buttons stay off. Restarting the process clears the variable.</li>
-      <li>Keyboard controls (Tab, Enter, Space), aria-labels and a responsive, minimalist design for desktop and mobile.</li>
+      <li><strong>Dark mode</strong> via a sun/moon toggle, stored under <code>c4theme</code>.</li>
+      <li>Keyboard controls (Tab, Enter, Space), aria-labels and a responsive, modern design for desktop and mobile.</li>
     </ul>
 
     <h2>Tech &amp; architecture</h2>
@@ -130,7 +129,7 @@
     </div>
 
     <h2>Tests</h2>
-    <p>The tests run with <code>npm test</code> (Node test runner <code>node:test</code>). They include unit tests of the game logic and smoke tests in headless Chrome that play the game in the browser.</p>
+    <p>The tests run with <code>npm test</code> (Node test runner <code>node:test</code>). They include unit tests of the game logic and of <code>server.js</code>, and smoke tests in headless Chrome that play the game in the browser.</p>
   </main>
 </body>
 

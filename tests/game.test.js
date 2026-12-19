@@ -1,6 +1,9 @@
 import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
 import {
+  ROWS,
+  COLS,
+  FIRST_PLAYER,
   createInitialState,
   newGame,
   dropPiece,
@@ -14,9 +17,35 @@ function play(columns, state = createInitialState()) {
   return columns.reduce((current, column) => dropPiece(current, column), state);
 }
 
-const clone = (value) => structuredClone(value);
+/** Plays a sequence and returns all states (index 0 = initial state). */
+function playWithHistory(columns) {
+  const history = [createInitialState()];
+  for (const column of columns) history.push(dropPiece(history[history.length - 1], column));
+  return history;
+}
 
-describe('createInitialState / newGame', () => {
+const clone = (value) => structuredClone(value);
+const countPieces = (board) => board.flat().filter((cell) => cell !== '').length;
+
+// Found by random search: 42 moves without a win, then the board is full.
+const drawSequence = [
+  2, 4, 5, 5, 6, 4, 6, 2, 0, 1, 3, 4, 4, 5, 3, 4, 6, 4, 0, 3, 1,
+  5, 2, 1, 2, 1, 1, 1, 0, 0, 2, 6, 6, 3, 6, 3, 0, 0, 3, 2, 5, 5,
+];
+
+// 42 moves: the 42nd piece fills the board and makes blue win (win before draw).
+const lastStoneWinSequence = [
+  1, 0, 3, 0, 2, 3, 0, 4, 4, 0, 1, 3, 2, 1, 1, 2, 2, 3, 4, 2, 2,
+  1, 0, 6, 6, 6, 5, 5, 3, 1, 3, 6, 4, 4, 6, 0, 4, 5, 6, 5, 5, 5,
+];
+
+describe('Constants and initial state', () => {
+  test('ROWS = 6, COLS = 7, FIRST_PLAYER = r', () => {
+    assert.equal(ROWS, 6);
+    assert.equal(COLS, 7);
+    assert.equal(FIRST_PLAYER, 'r');
+  });
+
   test('empty 6×7 board, red starts, status playing', () => {
     const state = createInitialState();
     assert.equal(state.board.length, 6);
@@ -26,189 +55,266 @@ describe('createInitialState / newGame', () => {
     assert.equal(state.winner, null);
   });
 
-  test('every call returns its own board', () => {
-    const a = createInitialState();
-    const b = createInitialState();
-    assert.notEqual(a.board, b.board);
-    assert.notEqual(a.board[0], b.board[0]);
-  });
-
-  test('newGame is the same as createInitialState', () => {
-    assert.deepEqual(newGame(), createInitialState());
-  });
-
   test('otherPlayer switches between r and b', () => {
     assert.equal(otherPlayer('r'), 'b');
     assert.equal(otherPlayer('b'), 'r');
   });
 });
 
-describe('dropPiece – piece falling', () => {
-  test('empty column: piece lands in the bottom row', () => {
-    const state = dropPiece(createInitialState(), 3);
-    assert.equal(state.board[5][3], 'r');
-    assert.equal(getLowestFreeRow(state.board, 3), 4);
+describe('createInitialState / newGame – independence', () => {
+  test('two calls of createInitialState don\'t share row arrays', () => {
+    const a = createInitialState();
+    const b = createInitialState();
+    assert.notEqual(a, b);
+    assert.notEqual(a.board, b.board);
+    for (let row = 0; row < ROWS; row++) assert.notEqual(a.board[row], b.board[row]);
   });
 
-  test('partly full column: piece lands on top of the top piece', () => {
-    const state = play([2, 2, 2]);
-    assert.deepEqual(
-      state.board.map((row) => row[2]),
-      ['', '', '', 'r', 'b', 'r'],
-    );
+  test('the rows within a board are different arrays', () => {
+    const { board } = createInitialState();
+    for (let i = 0; i < ROWS; i++) {
+      for (let j = i + 1; j < ROWS; j++) assert.notEqual(board[i], board[j]);
+    }
   });
 
-  test('full column: state stays the same (same reference)', () => {
-    const full = play([0, 0, 0, 0, 0, 0]);
-    assert.equal(getLowestFreeRow(full.board, 0), -1);
-    assert.equal(dropPiece(full, 0), full);
+  test('newGame returns a fresh, independent state', () => {
+    const a = newGame();
+    const b = newGame();
+    const c = createInitialState();
+    assert.notEqual(a, b);
+    assert.notEqual(a.board, c.board);
+    for (let row = 0; row < ROWS; row++) {
+      assert.notEqual(a.board[row], b.board[row]);
+      assert.notEqual(a.board[row], c.board[row]);
+    }
+    assert.deepEqual(a, c);
   });
 
-  test('invalid column (-1, 7, NaN, 2.5, undefined): state stays the same', () => {
-    const state = createInitialState();
-    for (const column of [-1, 7, NaN, 2.5, undefined, '3']) {
-      assert.equal(dropPiece(state, column), state);
+  test('a move in one game doesn\'t change another new game', () => {
+    const a = dropPiece(createInitialState(), 3);
+    const b = newGame();
+    assert.equal(countPieces(a.board), 1);
+    assert.equal(countPieces(b.board), 0);
+  });
+});
+
+describe('dropPiece – stacking in a column', () => {
+  test('6 pieces in one column stack from bottom to top, players alternate', () => {
+    let state = createInitialState();
+    const expected = ['r', 'b', 'r', 'b', 'r', 'b'];
+    for (let i = 0; i < ROWS; i++) {
+      state = dropPiece(state, 2);
+      assert.equal(state.board[ROWS - 1 - i][2], expected[i], `piece ${i + 1}`);
+      assert.equal(getLowestFreeRow(state.board, 2), i === ROWS - 1 ? -1 : ROWS - 2 - i);
+      assert.equal(state.status, 'playing');
+    }
+    assert.deepEqual(state.board.map((row) => row[2]), ['b', 'r', 'b', 'r', 'b', 'r']);
+  });
+
+  test('edge columns 0 and 6 can also be filled to the top', () => {
+    for (const column of [0, COLS - 1]) {
+      const state = play(Array(ROWS).fill(column));
+      assert.ok(state.board.every((row) => row[column] !== ''));
       assert.equal(getLowestFreeRow(state.board, column), -1);
     }
+  });
+
+  test('7th piece in a full column: same reference, content and next unchanged', () => {
+    const full = play([4, 4, 4, 4, 4, 4]);
+    const before = clone(full);
+    const result = dropPiece(full, 4);
+    assert.equal(result, full);
+    assert.deepEqual(full, before);
+    assert.equal(result.next, full.next);
+  });
+
+  test('full column doesn\'t block the neighboring columns', () => {
+    const full = play([4, 4, 4, 4, 4, 4]);
+    const next = dropPiece(full, 5);
+    assert.notEqual(next, full);
+    assert.equal(next.board[ROWS - 1][5], full.next);
+  });
+});
+
+describe('dropPiece – invalid columns', () => {
+  const invalid = [-1, COLS, 1.5, NaN, '3', undefined, null, Infinity, -Infinity, true, false, [3], {}, 3n];
+
+  test('invalid columns return the same reference (empty board)', () => {
+    const state = createInitialState();
+    for (const column of invalid) {
+      assert.equal(dropPiece(state, column), state, `column ${String(column)}`);
+      assert.equal(getLowestFreeRow(state.board, column), -1, `column ${String(column)}`);
+    }
+  });
+
+  test('invalid columns return the same reference (running game, content and next unchanged)', () => {
+    const state = play([0, 1, 2]);
+    const before = clone(state);
+    for (const column of invalid) {
+      assert.equal(dropPiece(state, column), state, `column ${String(column)}`);
+    }
+    assert.deepEqual(state, before);
+    assert.equal(state.next, 'b');
+  });
+
+  test('valid edge columns 0 and 6 are accepted', () => {
+    assert.equal(dropPiece(createInitialState(), 0).board[ROWS - 1][0], 'r');
+    assert.equal(dropPiece(createInitialState(), COLS - 1).board[ROWS - 1][COLS - 1], 'r');
   });
 });
 
 describe('dropPiece – non-destructiveness', () => {
-  test('original state and original board stay unchanged', () => {
-    const state = createInitialState();
+  test('original state, original board and all original rows stay unchanged', () => {
+    const state = play([0, 1, 0]);
     const before = clone(state);
-    const next = dropPiece(state, 3);
+    const boardRef = state.board;
+    const rowRefs = state.board.slice();
+    const next = dropPiece(state, 0);
     assert.deepEqual(state, before);
+    assert.equal(state.board, boardRef);
+    state.board.forEach((row, i) => assert.equal(row, rowRefs[i], `row ${i}`));
     assert.notEqual(next, state);
+  });
+
+  test('only the changed row is new, all other rows are shared (move into a middle row)', () => {
+    const state = play([3, 3, 3]); // next piece lands in row 2
+    const next = dropPiece(state, 3);
+    const changed = next.board
+      .map((row, i) => (row !== state.board[i] ? i : -1))
+      .filter((i) => i !== -1);
+    assert.deepEqual(changed, [2]);
     assert.notEqual(next.board, state.board);
   });
 
-  test('only the changed row is copied, other rows keep their reference', () => {
-    const state = createInitialState();
-    const next = dropPiece(state, 3);
-    for (let row = 0; row < 5; row++) assert.equal(next.board[row], state.board[row]);
-    assert.notEqual(next.board[5], state.board[5]);
-  });
-});
-
-describe('dropPiece – player switch', () => {
-  test('after red it\'s blue\'s turn, then red again', () => {
-    const s1 = dropPiece(createInitialState(), 0);
-    assert.equal(s1.next, 'b');
-    const s2 = dropPiece(s1, 1);
-    assert.equal(s2.next, 'r');
-    assert.equal(s2.board[5][1], 'b');
+  test('earlier states in the history stay unchanged after further moves (basis for undo)', () => {
+    const columns = [3, 3, 4, 2, 4, 4, 0, 6];
+    const history = playWithHistory(columns);
+    const snapshots = history.map(clone);
+    play([1, 1, 5, 5]);
+    history.forEach((state, i) => {
+      assert.deepEqual(state, snapshots[i], `state ${i}`);
+      assert.equal(countPieces(state.board), i);
+    });
   });
 
-  test('ignored moves don\'t switch the player', () => {
-    const full = play([0, 0, 0, 0, 0, 0]);
-    assert.equal(dropPiece(full, 0).next, full.next);
-  });
-});
-
-describe('dropPiece – win in all directions', () => {
-  test('horizontal: red wins', () => {
-    // Red: 0,1,2,3 – Blue: 0,1,2 (one row higher each time)
+  test('getStatus and getLowestFreeRow don\'t change the board', () => {
     const state = play([0, 0, 1, 1, 2, 2, 3]);
-    assert.equal(state.status, 'won');
-    assert.equal(state.winner, 'r');
-  });
-
-  test('vertical: blue wins', () => {
-    // Red always plays column 0, blue always column 1
-    const state = play([0, 1, 0, 1, 0, 1, 6, 1]);
-    assert.equal(state.status, 'won');
-    assert.equal(state.winner, 'b');
-  });
-
-  test('diagonal up-right: red wins', () => {
-    // Setup (from bottom): column 0: r; column 1: b,r; column 2: b,r,r; column 3: b,b,r,r
-    // Diagonal red: (5,0) (4,1) (3,2) (2,3)
-    const state = play([0, 1, 1, 2, 2, 3, 2, 3, 3, 6, 3]);
-    assert.equal(state.status, 'won');
-    assert.equal(state.winner, 'r');
-  });
-
-  test('diagonal up-left: red wins', () => {
-    // Mirror image: red in columns 6,5,4,3
-    const state = play([6, 5, 5, 4, 4, 3, 4, 3, 3, 0, 3]);
-    assert.equal(state.status, 'won');
-    assert.equal(state.winner, 'r');
-  });
-
-  test('getStatus detects a win and a running game', () => {
-    const state = play([0, 0, 1, 1, 2, 2, 3]);
-    assert.deepEqual(getStatus(state.board), { status: 'won', winner: 'r' });
-    assert.deepEqual(getStatus(createInitialState().board), { status: 'playing', winner: null });
+    const before = clone(state.board);
+    getStatus(state.board);
+    getLowestFreeRow(state.board, 0);
+    assert.deepEqual(state.board, before);
   });
 });
 
-describe('dropPiece – game over', () => {
-  // Found by random search: 42 moves without a win, then the board is full.
-  const drawSequence = [
-    2, 4, 5, 5, 6, 4, 6, 2, 0, 1, 3, 4, 4, 5, 3, 4, 6, 4, 0, 3, 1,
-    5, 2, 1, 2, 1, 1, 1, 0, 0, 2, 6, 6, 3, 6, 3, 0, 0, 3, 2, 5, 5,
+describe('dropPiece – win in all 4 directions (both colors)', () => {
+  const cases = [
+    { name: 'horizontal, red', columns: [0, 6, 1, 6, 2, 5, 3], winner: 'r' },
+    { name: 'horizontal, blue', columns: [6, 0, 6, 1, 5, 2, 4, 3], winner: 'b' },
+    { name: 'vertical, red', columns: [3, 4, 3, 4, 3, 4, 3], winner: 'r' },
+    { name: 'vertical, blue', columns: [0, 1, 0, 1, 0, 1, 6, 1], winner: 'b' },
+    { name: 'diagonal up-right, red', columns: [0, 1, 1, 2, 2, 3, 2, 3, 3, 6, 3], winner: 'r' },
+    { name: 'diagonal up-left, red', columns: [6, 5, 5, 4, 4, 3, 4, 3, 3, 0, 3], winner: 'r' },
+    { name: 'diagonal down-right, blue', columns: [0, 6, 4, 2, 1, 2, 5, 6, 6, 3, 1, 1, 3, 4, 4, 6, 0, 5, 0, 0], winner: 'b' },
   ];
 
+  for (const { name, columns, winner } of cases) {
+    test(`${name}: status won, winner ${winner}, next stays on the winner`, () => {
+      const history = playWithHistory(columns);
+      const beforeLast = history[history.length - 2];
+      const state = history[history.length - 1];
+      assert.equal(beforeLast.status, 'playing', 'before the last move the game is still running');
+      assert.equal(state.status, 'won');
+      assert.equal(state.winner, winner);
+      assert.equal(state.next, winner);
+      assert.deepEqual(getStatus(state.board), { status: 'won', winner });
+    });
+  }
+
+  test('getStatus of a running game is playing', () => {
+    assert.deepEqual(getStatus(createInitialState().board), { status: 'playing', winner: null });
+    assert.deepEqual(getStatus(play([0, 0, 1, 1, 2, 2]).board), { status: 'playing', winner: null });
+  });
+});
+
+describe('dropPiece – win with the last piece that fills the board', () => {
+  test('before the 42nd move the game is still running, then full and won (win before draw)', () => {
+    assert.equal(lastStoneWinSequence.length, ROWS * COLS);
+    const history = playWithHistory(lastStoneWinSequence);
+    const beforeLast = history[history.length - 2];
+    const state = history[history.length - 1];
+    assert.equal(countPieces(beforeLast.board), ROWS * COLS - 1);
+    assert.equal(beforeLast.status, 'playing');
+    assert.equal(countPieces(state.board), ROWS * COLS);
+    assert.ok(state.board.every((row) => row.every((cell) => cell !== '')));
+    assert.equal(state.status, 'won');
+    assert.equal(state.winner, 'b');
+    assert.equal(state.next, 'b');
+  });
+});
+
+describe('dropPiece – draw', () => {
   test('full board without a win gives a draw', () => {
     const state = play(drawSequence);
     assert.equal(state.status, 'draw');
     assert.equal(state.winner, null);
     assert.ok(state.board.every((row) => row.every((cell) => cell !== '')));
+    assert.deepEqual(getStatus(state.board), { status: 'draw', winner: null });
   });
 
-  test('move after a win is ignored', () => {
+  test('before the last move to the draw the game is still running', () => {
+    const history = playWithHistory(drawSequence);
+    assert.equal(history[history.length - 2].status, 'playing');
+    assert.equal(history[history.length - 1].status, 'draw');
+  });
+});
+
+describe('dropPiece – moves after game over', () => {
+  test('after a win: every column (also invalid ones) returns the same reference, next stays on the winner', () => {
     const won = play([0, 0, 1, 1, 2, 2, 3]);
     assert.equal(won.status, 'won');
     const before = clone(won);
-    assert.equal(dropPiece(won, 5), won);
+    for (const column of [0, 1, 2, 3, 4, 5, 6, -1, 7, NaN, null]) {
+      const result = dropPiece(won, column);
+      assert.equal(result, won, `column ${String(column)}`);
+      assert.equal(result.next, 'r');
+    }
     assert.deepEqual(won, before);
   });
 
-  test('move after a draw is ignored', () => {
+  test('after a draw: every column returns the same reference, next stays on the last player', () => {
     const draw = play(drawSequence);
-    assert.equal(dropPiece(draw, 0), draw);
+    assert.equal(draw.status, 'draw');
+    const before = clone(draw);
+    for (const column of [0, 1, 2, 3, 4, 5, 6, -1, 7, NaN, null]) {
+      const result = dropPiece(draw, column);
+      assert.equal(result, draw, `column ${String(column)}`);
+      assert.equal(result.next, 'b');
+    }
+    assert.deepEqual(draw, before);
   });
 });
 
-describe('dropPiece – next after game over', () => {
-  const drawSequence = [
-    2, 4, 5, 5, 6, 4, 6, 2, 0, 1, 3, 4, 4, 5, 3, 4, 6, 4, 0, 3, 1,
-    5, 2, 1, 2, 1, 1, 1, 0, 0, 2, 6, 6, 3, 6, 3, 0, 0, 3, 2, 5, 5,
-  ];
-
-  test('after a win by red, next stays on red', () => {
-    const state = play([0, 0, 1, 1, 2, 2, 3]);
-    assert.equal(state.status, 'won');
-    assert.equal(state.winner, 'r');
-    assert.equal(state.next, 'r');
-  });
-
-  test('after a win by blue, next stays on blue', () => {
-    const state = play([0, 1, 0, 1, 0, 1, 6, 1]);
-    assert.equal(state.status, 'won');
-    assert.equal(state.winner, 'b');
-    assert.equal(state.next, 'b');
-  });
-
-  test('after a draw, next stays on the player of the last move (blue)', () => {
-    const state = play(drawSequence);
-    assert.equal(state.status, 'draw');
-    assert.equal(state.next, 'b');
-  });
-
-  test('while the game is running, next keeps switching', () => {
-    const state = play([0, 0, 1, 1, 2, 2]);
-    assert.equal(state.status, 'playing');
-    assert.equal(state.next, 'r');
-  });
-});
-
-describe('getLowestFreeRow – fixed board size 6×7', () => {
-  test('column 0..6 is valid, column 7 isn\'t', () => {
+describe('getLowestFreeRow', () => {
+  test('empty columns: bottom row (index 5)', () => {
     const { board } = createInitialState();
-    assert.equal(getLowestFreeRow(board, 6), 5);
-    assert.equal(getLowestFreeRow(board, 7), -1);
+    for (let column = 0; column < COLS; column++) assert.equal(getLowestFreeRow(board, column), ROWS - 1);
+  });
+
+  test('one row higher after each piece, -1 for a full column', () => {
+    let state = createInitialState();
+    for (let i = 0; i < ROWS; i++) {
+      assert.equal(getLowestFreeRow(state.board, 1), ROWS - 1 - i);
+      state = dropPiece(state, 1);
+    }
+    assert.equal(getLowestFreeRow(state.board, 1), -1);
+  });
+
+  test('empty cells as _ or space also count as free', () => {
+    const board = Array.from({ length: ROWS }, () => Array(COLS).fill('_'));
+    board[ROWS - 1][0] = 'r';
+    board[ROWS - 1][1] = ' ';
+    assert.equal(getLowestFreeRow(board, 0), ROWS - 2);
+    assert.equal(getLowestFreeRow(board, 1), ROWS - 1);
   });
 
   test('empty board array [] doesn\'t throw', () => {

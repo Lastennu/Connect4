@@ -2,17 +2,59 @@ import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
 import { connect4Winner, isBoardFull, isEmptyCell } from '../src/winner.js';
 
-/** Creates an empty 6×7 board with the given empty-cell symbol. */
+const ROWS = 6;
+const COLS = 7;
+const EMPTY_SYMBOLS = ['', '_', ' '];
+
+/** Empty 6×7 board (default: ''). */
 function emptyBoard(empty = '') {
-  return Array.from({ length: 6 }, () => Array(7).fill(empty));
+  return Array.from({ length: ROWS }, () => Array(COLS).fill(empty));
 }
 
-/** Places pieces given [row, col, element] triples (non-destructive). */
-function withPieces(board, pieces) {
+/** Copy of the board with the given [row, col] positions set to element. */
+function place(board, positions, element) {
   const copy = board.map((row) => [...row]);
-  for (const [row, col, element] of pieces) copy[row][col] = element;
+  for (const [row, col] of positions) copy[row][col] = element;
   return copy;
 }
+
+const LINES = {
+  horizontal: [0, 1],
+  vertical: [1, 0],
+  'diagonal ↘': [1, 1],
+  'diagonal ↗': [-1, 1],
+};
+
+/** All positions of a line of the given length starting at (row, col). */
+function linePositions(row, col, dRow, dCol, length) {
+  return Array.from({ length }, (_, i) => [row + dRow * i, col + dCol * i]);
+}
+
+function inBounds([r, c]) {
+  return r >= 0 && r < ROWS && c >= 0 && c < COLS;
+}
+
+/** All start positions where a line of the given length still fits into the board. */
+function allStarts(dRow, dCol, length) {
+  const starts = [];
+  for (let r = 0; r < ROWS; r++) {
+    for (let c = 0; c < COLS; c++) {
+      if (linePositions(r, c, dRow, dCol, length).every(inBounds)) starts.push([r, c]);
+    }
+  }
+  return starts;
+}
+
+const other = (element) => (element === 'r' ? 'b' : 'r');
+
+const fullDraw = () => [
+  ['r', 'r', 'b', 'r', 'r', 'b', 'b'],
+  ['b', 'b', 'r', 'b', 'b', 'r', 'r'],
+  ['r', 'r', 'b', 'r', 'r', 'b', 'b'],
+  ['b', 'b', 'r', 'b', 'b', 'r', 'r'],
+  ['r', 'r', 'b', 'r', 'r', 'b', 'b'],
+  ['b', 'b', 'r', 'b', 'b', 'r', 'r'],
+];
 
 describe('connect4Winner – grader example from W10', () => {
   const testBoard = [
@@ -31,159 +73,177 @@ describe('connect4Winner – grader example from W10', () => {
   test("connect4Winner('b', testBoard) === false", () => {
     assert.equal(connect4Winner('b', testBoard), false);
   });
+
+  test('same result with spaces instead of underscores', () => {
+    const spaces = testBoard.map((row) => row.map((cell) => (cell === '_' ? ' ' : cell)));
+    assert.equal(connect4Winner('r', spaces), true);
+    assert.equal(connect4Winner('b', spaces), false);
+  });
 });
 
-describe('connect4Winner – directions', () => {
-  test('horizontal', () => {
-    const board = withPieces(emptyBoard(), [[5, 1, 'r'], [5, 2, 'r'], [5, 3, 'r'], [5, 4, 'r']]);
+for (const empty of EMPTY_SYMBOLS) {
+  describe(`Exhaustive: every possible line of four/five/three (empty cells '${empty}')`, () => {
+    for (const [name, [dRow, dCol]] of Object.entries(LINES)) {
+      for (const element of ['r', 'b']) {
+        test(`${name}: exactly 4 × '${element}' at every position is detected, opponent isn't`, () => {
+          const starts = allStarts(dRow, dCol, 4);
+          assert.ok(starts.length > 0);
+          for (const [r, c] of starts) {
+            const board = place(emptyBoard(empty), linePositions(r, c, dRow, dCol, 4), element);
+            const where = `${name} from [${r},${c}]`;
+            assert.equal(connect4Winner(element, board), true, where);
+            assert.equal(connect4Winner(other(element), board), false, `${where} (opponent)`);
+          }
+        });
+
+        test(`${name}: 5 × '${element}' at every position counts as a win`, () => {
+          for (const [r, c] of allStarts(dRow, dCol, 5)) {
+            const board = place(emptyBoard(empty), linePositions(r, c, dRow, dCol, 5), element);
+            assert.equal(connect4Winner(element, board), true, `${name} from [${r},${c}]`);
+            assert.equal(connect4Winner(other(element), board), false);
+          }
+        });
+
+        test(`${name}: only 3 × '${element}' at every position is not a win`, () => {
+          for (const [r, c] of allStarts(dRow, dCol, 3)) {
+            const board = place(emptyBoard(empty), linePositions(r, c, dRow, dCol, 3), element);
+            assert.equal(connect4Winner(element, board), false, `${name} from [${r},${c}]`);
+            assert.equal(connect4Winner(other(element), board), false);
+          }
+        });
+
+        test(`${name}: 4 × '${element}', bounded by the opponent at both extensions`, () => {
+          for (const [r, c] of allStarts(dRow, dCol, 4)) {
+            const board = place(emptyBoard(empty), linePositions(r, c, dRow, dCol, 4), element);
+            const before = [r - dRow, c - dCol];
+            const after = [r + 4 * dRow, c + 4 * dCol];
+            const bounded = place(board, [before, after].filter(inBounds), other(element));
+            assert.equal(connect4Winner(element, bounded), true, `${name} from [${r},${c}]`);
+            assert.equal(connect4Winner(other(element), bounded), false);
+          }
+        });
+      }
+    }
+  });
+
+  describe(`Interrupted by the other color or a gap, at every position (empty cells '${empty}')`, () => {
+    for (const [name, [dRow, dCol]] of Object.entries(LINES)) {
+      for (const element of ['r', 'b']) {
+        test(`${name}: X X opponent X and X opponent X X are not a win for '${element}'`, () => {
+          for (const [r, c] of allStarts(dRow, dCol, 4)) {
+            const positions = linePositions(r, c, dRow, dCol, 4);
+            for (const breakIndex of [1, 2]) {
+              const board = place(emptyBoard(empty), positions, element);
+              const [br, bc] = positions[breakIndex];
+              board[br][bc] = other(element);
+              const where = `${name} from [${r},${c}], interruption at position ${breakIndex}`;
+              assert.equal(connect4Winner(element, board), false, where);
+              assert.equal(connect4Winner(other(element), board), false, where);
+            }
+          }
+        });
+
+        test(`${name}: four '${element}' with a gap in between are not a win`, () => {
+          for (const [r, c] of allStarts(dRow, dCol, 4)) {
+            const positions = linePositions(r, c, dRow, dCol, 4);
+            for (const gapIndex of [1, 2]) {
+              const board = place(emptyBoard(empty), positions, element);
+              const [gr, gc] = positions[gapIndex];
+              board[gr][gc] = empty;
+              assert.equal(connect4Winner(element, board), false, `${name} from [${r},${c}], gap ${gapIndex}`);
+            }
+          }
+        });
+      }
+    }
+  });
+}
+
+describe('connect4Winner – full lines and special cases', () => {
+  test('whole bottom row (7 × r) is a win', () => {
+    const board = place(emptyBoard(), linePositions(5, 0, 0, 1, 7), 'r');
     assert.equal(connect4Winner('r', board), true);
     assert.equal(connect4Winner('b', board), false);
   });
 
-  test('vertical', () => {
-    const board = withPieces(emptyBoard(), [[2, 3, 'b'], [3, 3, 'b'], [4, 3, 'b'], [5, 3, 'b']]);
+  test('whole column (6 × b) is a win', () => {
+    const board = place(emptyBoard(), linePositions(0, 3, 1, 0, 6), 'b');
     assert.equal(connect4Winner('b', board), true);
     assert.equal(connect4Winner('r', board), false);
   });
 
-  test('diagonal ↘ (top left to bottom right)', () => {
-    const board = withPieces(emptyBoard(), [[2, 1, 'r'], [3, 2, 'r'], [4, 3, 'r'], [5, 4, 'r']]);
-    assert.equal(connect4Winner('r', board), true);
+  test('longest diagonals ↘ and ↗ (6 pieces) are a win', () => {
+    const down = place(emptyBoard(), linePositions(0, 0, 1, 1, 6), 'r');
+    const up = place(emptyBoard(), linePositions(5, 0, -1, 1, 6), 'b');
+    assert.equal(connect4Winner('r', down), true);
+    assert.equal(connect4Winner('b', up), true);
   });
 
-  test('diagonal ↗ (bottom left to top right)', () => {
-    const board = withPieces(emptyBoard(), [[5, 1, 'b'], [4, 2, 'b'], [3, 3, 'b'], [2, 4, 'b']]);
-    assert.equal(connect4Winner('b', board), true);
-  });
-});
-
-describe('connect4Winner – edges and corners', () => {
-  test('horizontal at the left edge of the bottom row', () => {
-    const board = withPieces(emptyBoard(), [[5, 0, 'r'], [5, 1, 'r'], [5, 2, 'r'], [5, 3, 'r']]);
-    assert.equal(connect4Winner('r', board), true);
-  });
-
-  test('horizontal at the right edge of the top row', () => {
-    const board = withPieces(emptyBoard(), [[0, 3, 'r'], [0, 4, 'r'], [0, 5, 'r'], [0, 6, 'r']]);
-    assert.equal(connect4Winner('r', board), true);
-  });
-
-  test('vertical in the left column at the top', () => {
-    const board = withPieces(emptyBoard(), [[0, 0, 'b'], [1, 0, 'b'], [2, 0, 'b'], [3, 0, 'b']]);
-    assert.equal(connect4Winner('b', board), true);
-  });
-
-  test('vertical in the right column at the bottom', () => {
-    const board = withPieces(emptyBoard(), [[2, 6, 'b'], [3, 6, 'b'], [4, 6, 'b'], [5, 6, 'b']]);
-    assert.equal(connect4Winner('b', board), true);
-  });
-
-  test('diagonal from the top left corner', () => {
-    const board = withPieces(emptyBoard(), [[0, 0, 'r'], [1, 1, 'r'], [2, 2, 'r'], [3, 3, 'r']]);
-    assert.equal(connect4Winner('r', board), true);
-  });
-
-  test('diagonal up to the bottom right corner', () => {
-    const board = withPieces(emptyBoard(), [[2, 3, 'r'], [3, 4, 'r'], [4, 5, 'r'], [5, 6, 'r']]);
-    assert.equal(connect4Winner('r', board), true);
-  });
-
-  test('diagonal from the bottom left corner', () => {
-    const board = withPieces(emptyBoard(), [[5, 0, 'b'], [4, 1, 'b'], [3, 2, 'b'], [2, 3, 'b']]);
-    assert.equal(connect4Winner('b', board), true);
-  });
-
-  test('diagonal up to the top right corner', () => {
-    const board = withPieces(emptyBoard(), [[3, 3, 'b'], [2, 4, 'b'], [1, 5, 'b'], [0, 6, 'b']]);
-    assert.equal(connect4Winner('b', board), true);
-  });
-});
-
-describe('connect4Winner – special cases', () => {
-  test('five in a row counts as a win', () => {
-    const board = withPieces(emptyBoard(), [[5, 1, 'r'], [5, 2, 'r'], [5, 3, 'r'], [5, 4, 'r'], [5, 5, 'r']]);
-    assert.equal(connect4Winner('r', board), true);
-  });
-
-  test('only three in a row is not a win', () => {
-    const board = withPieces(emptyBoard(), [
-      [5, 0, 'r'], [5, 1, 'r'], [5, 2, 'r'],
-      [4, 4, 'r'], [3, 4, 'r'], [2, 4, 'r'],
-      [2, 0, 'r'], [3, 1, 'r'], [4, 2, 'r'],
-    ]);
-    assert.equal(connect4Winner('r', board), false);
-  });
-
-  test('mixed colors: r r b r is not a win, four b in a row is', () => {
-    const board = withPieces(emptyBoard(), [
-      [5, 0, 'r'], [5, 1, 'r'], [5, 2, 'b'], [5, 3, 'r'],
-      [4, 3, 'b'], [4, 4, 'b'], [4, 5, 'b'], [4, 6, 'b'],
-    ]);
-    assert.equal(connect4Winner('r', board), false);
-    assert.equal(connect4Winner('b', board), true);
-  });
-
-  test('empty board: no winner', () => {
-    assert.equal(connect4Winner('r', emptyBoard()), false);
-    assert.equal(connect4Winner('b', emptyBoard('_')), false);
-  });
-
-  test("'_' and ' ' as empty cells don't break a line and don't win themselves", () => {
-    const underscore = [
-      ['_', '_', '_', '_'],
-      ['_', '_', '_', '_'],
-      ['_', '_', '_', '_'],
-      ['_', '_', '_', '_'],
-    ];
-    assert.equal(connect4Winner('_', underscore), false);
-    assert.equal(connect4Winner(' ', emptyBoard(' ')), false);
-    assert.equal(connect4Winner('', emptyBoard()), false);
-
-    const gap = withPieces(emptyBoard('_'), [[5, 0, 'r'], [5, 1, 'r'], [5, 3, 'r'], [5, 4, 'r']]);
-    assert.equal(connect4Winner('r', gap), false);
+  test('empty element never wins, not even on a board full of empty cells', () => {
+    for (const empty of EMPTY_SYMBOLS) {
+      const board = emptyBoard(empty);
+      for (const e of EMPTY_SYMBOLS) assert.equal(connect4Winner(e, board), false, `element '${e}', cell '${empty}'`);
+    }
   });
 
   test('board size is taken from the array (4×4 and 7×6)', () => {
-    const small = withPieces(Array.from({ length: 4 }, () => Array(4).fill('')), [[0, 0, 'b'], [1, 1, 'b'], [2, 2, 'b'], [3, 3, 'b']]);
+    const small = place(Array.from({ length: 4 }, () => Array(4).fill('')), [[0, 0], [1, 1], [2, 2], [3, 3]], 'b');
     assert.equal(connect4Winner('b', small), true);
-    const tall = withPieces(Array.from({ length: 7 }, () => Array(6).fill('')), [[3, 5, 'r'], [4, 5, 'r'], [5, 5, 'r'], [6, 5, 'r']]);
+    const tall = place(Array.from({ length: 7 }, () => Array(6).fill('')), [[3, 5], [4, 5], [5, 5], [6, 5]], 'r');
     assert.equal(connect4Winner('r', tall), true);
   });
 
-  test('doesn\'t change the board', () => {
-    const board = withPieces(emptyBoard(), [[5, 1, 'r'], [5, 2, 'r'], [5, 3, 'r'], [5, 4, 'r']]);
-    const before = JSON.stringify(board);
-    connect4Winner('r', board);
-    assert.equal(JSON.stringify(board), before);
+  test('winning, non-winning and broken boards stay unchanged', () => {
+    const boards = [
+      place(emptyBoard(), linePositions(5, 1, -1, 1, 4), 'b'),
+      place(emptyBoard('_'), linePositions(5, 0, 0, 1, 3), 'r'),
+      [['r'], null, ['r'], ['r']],
+    ];
+    for (const board of boards) {
+      const before = JSON.stringify(board);
+      connect4Winner('r', board);
+      connect4Winner('b', board);
+      assert.equal(JSON.stringify(board), before);
+    }
   });
 });
 
 describe('isBoardFull', () => {
   test('empty board is not full', () => {
-    assert.equal(isBoardFull(emptyBoard()), false);
-    assert.equal(isBoardFull(emptyBoard('_')), false);
+    for (const empty of EMPTY_SYMBOLS) assert.equal(isBoardFull(emptyBoard(empty)), false);
   });
 
-  test('partly filled board is not full', () => {
-    const board = emptyBoard();
-    for (let col = 0; col < 7; col++) board[5][col] = col % 2 ? 'r' : 'b';
-    board[0][3] = '';
-    assert.equal(isBoardFull(board), false);
+  test('full board without a win: full, nobody wins (draw)', () => {
+    assert.equal(isBoardFull(fullDraw()), true);
+    assert.equal(connect4Winner('r', fullDraw()), false);
+    assert.equal(connect4Winner('b', fullDraw()), false);
   });
 
-  test('full board without a win (draw)', () => {
-    // rr/bb blocks per column, shifted per row: no four equal pieces in a line
-    const full = [
-      ['r', 'r', 'b', 'r', 'r', 'b', 'b'],
-      ['b', 'b', 'r', 'b', 'b', 'r', 'r'],
-      ['r', 'r', 'b', 'r', 'r', 'b', 'b'],
-      ['b', 'b', 'r', 'b', 'b', 'r', 'r'],
-      ['r', 'r', 'b', 'r', 'r', 'b', 'b'],
-      ['b', 'b', 'r', 'b', 'b', 'r', 'r'],
-    ];
-    assert.equal(isBoardFull(full), true);
-    assert.equal(connect4Winner('r', full), false);
-    assert.equal(connect4Winner('b', full), false);
+  for (const empty of EMPTY_SYMBOLS) {
+    test(`a single gap '${empty}' at each of the 42 positions: not full`, () => {
+      for (let r = 0; r < ROWS; r++) {
+        for (let c = 0; c < COLS; c++) {
+          const board = fullDraw();
+          board[r][c] = empty;
+          assert.equal(isBoardFull(board), false, `gap [${r},${c}]`);
+        }
+      }
+    });
+  }
+
+  test('full board with a win: full and connect4Winner true', () => {
+    const board = place(fullDraw(), linePositions(5, 0, 0, 1, 4), 'r');
+    assert.equal(isBoardFull(board), true);
+    assert.equal(connect4Winner('r', board), true);
+  });
+
+  test('isBoardFull doesn\'t change the board', () => {
+    const board = fullDraw();
+    board[0][0] = '';
+    const before = JSON.stringify(board);
+    isBoardFull(board);
+    isBoardFull(fullDraw());
+    assert.equal(JSON.stringify(board), before);
   });
 });
 

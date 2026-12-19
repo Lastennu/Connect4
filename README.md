@@ -1,6 +1,8 @@
 # Connect Four – mini project WBE HS26
 
-Browser game "Connect Four" (Vier gewinnt) with React (JSX via Babel, no build step). It detects wins and draws, supports multiple undo and saves the game state automatically in LocalStorage. With "Speichern" a snapshot can be stored under `c4game-snapshot` and restored with "Laden".
+Browser game "Connect Four" (Vier gewinnt) with React (JSX via Babel, no build step). It detects wins and draws, supports multiple undo and saves the game state automatically in LocalStorage. With "Speichern" a snapshot can be stored under `c4game-snapshot` and restored with "Laden". A sun/moon toggle switches between light and dark mode (stored under `c4theme`).
+
+**Live demo:** https://lastennu.github.io/Connect4/ · **Repository:** https://github.com/Lastennu/Connect4
 
 **Author:** Luca Fatzer (solo project, ZHAW Informatik, class `bamc_aWin`)
 
@@ -10,7 +12,7 @@ Short docs: [docs/README.md](docs/README.md) (Markdown, for the Moodle submissio
 
 ```
 index.html              game page, loads Babel, React and src/app.jsx
-styles.css              styling (light, minimalist)
+styles.css              styling (light and dark theme)
 lib/
   babel/                Babel Standalone (compiles JSX in the browser)
   react/                React bundle incl. createRoot
@@ -20,7 +22,7 @@ src/
   immutable.js          setInList, setInObj (non-destructive updates)
   game.js               game logic: dropPiece, newGame, getStatus, …
   history.js            undo history (stateSeq) and app state
-  storage.js            LocalStorage (key c4game) with validation
+  storage.js            LocalStorage (c4game, c4game-snapshot) with validation
 server.js               local process; one game kept in a variable
 docs/
   README.md             short docs (Moodle submission)
@@ -34,7 +36,7 @@ package.json            npm test = node --test tests/*.test.js
 ## Run locally
 
 ```bash
-cd connect4
+cd Connect4
 npx serve .
 # or
 python3 -m http.server 8000
@@ -56,9 +58,9 @@ Open `http://127.0.0.1:3000`. "Server speichern" stores the current game in the 
 npm test
 ```
 
-The browser smoke test needs Chrome/Chromium; if the browser isn't found automatically, set `CHROME_PATH=/path/to/chrome npm test`.
+The browser smoke tests need Chrome/Chromium; if the browser isn't found automatically, they are skipped. Set `CHROME_PATH=/path/to/chrome npm test` to run them.
 
-## Enable GitHub Pages on github.zhaw.ch
+## Enable GitHub Pages
 
 1. Commit and push all project files, **without** `testbericht-schritt*.md`.
 2. Open **Settings → Pages** in the repository.
@@ -68,7 +70,7 @@ The browser smoke test needs Chrome/Chromium; if the browser isn't found automat
 
 ## Checklist for the Moodle submission (until Sat 19.12.2026, 23:59)
 
-- [ ] Deployment URL and repo URL added to `docs/README.md` and `docs/index.html`
+- [x] Deployment URL and repo URL added to `docs/README.md` and `docs/index.html`
 - [ ] Live page checked: playing, undo, "Neues Spiel", reload restores the state, "Doku" link works
 - [ ] `npm test` green locally
 - [ ] Docs (`docs/README.md`) uploaded to Moodle

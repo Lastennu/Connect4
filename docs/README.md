@@ -4,8 +4,8 @@
 
 ## Links
 
-- **Live demo (GitHub Pages):** [Enter deployment URL after enabling Pages]
-- **Git repository:** [Enter URL of the ZHAW repo on github.zhaw.ch]
+- **Live demo (GitHub Pages):** https://lastennu.github.io/Connect4/
+- **Git repository:** https://github.com/Lastennu/Connect4
 
 ## Features
 
@@ -15,9 +15,10 @@
 - Multiple **undo** goes back step by step to the empty board, also after a win or a draw.
 - **New game** ("Neues Spiel") resets the board and the undo history.
 - The game state, including the undo history, is saved automatically in LocalStorage and restored after a reload.
-- **Save** ("Speichern") stores a snapshot of the current state, including the undo history, under the LocalStorage key `c4game-snapshot`. **Load** ("Laden") restores this snapshot; it is disabled as long as no valid snapshot exists. Moves, undo and "Neues Spiel" do not change the snapshot.
+- **Save** ("Speichern") stores a snapshot of the current state, including the undo history, under the LocalStorage key `c4game-snapshot`. **Load** ("Laden") restores this snapshot; it is disabled as long as no valid snapshot exists.
 - **Server speichern** / **Server laden** keep that same game in a variable of the local process (`npm start`). The page does not call an API. On GitHub Pages and with a static server the buttons stay off. Restarting the process clears the variable.
-- Keyboard controls (Tab, Enter, Space), aria-labels and a responsive, minimalist design for desktop and mobile.
+- **Dark mode** via a sun/moon toggle, stored under `c4theme`.
+- Keyboard controls (Tab, Enter, Space), aria-labels and a responsive, modern design for desktop and mobile.
 
 ## Tech & architecture
 
@@ -35,7 +36,7 @@
 
 ## Tests
 
-The tests run with `npm test` (Node test runner `node:test`). They include unit tests of the game logic and smoke tests in headless Chrome that play the game in the browser.
+The tests run with `npm test` (Node test runner `node:test`). They include unit tests of the game logic and of `server.js`, and smoke tests in headless Chrome that play the game in the browser.
 
 ## AI usage
 
